@@ -22,6 +22,7 @@ html,body{
   min-height:100%;
   background:#0c0a14;
   font-family:'Noto Sans SC', sans-serif;
+  overflow-x:hidden;
 }
 
 #stage{
@@ -168,28 +169,59 @@ html,body{
 }
 .continue-btn:hover{ background:rgba(243,239,230,0.08); }
 
-#doors-row{
+#doors-list{
   display:flex;
-  gap:clamp(10px, 2.4vw, 26px);
-  align-items:flex-end;
-  justify-content:center;
+  flex-direction:column;
+  gap:0.85rem;
   width:100%;
 }
 
-.door-wrap{
+.door-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  width:100%;
   background:none;
   border:none;
+  border-top:1px solid var(--soft);
+  padding:0.85rem 0.2rem 0.85rem 0;
   cursor:pointer;
-  padding:0;
-  transition:transform 400ms ease, filter 400ms ease;
-  filter:brightness(0.92);
+  text-align:left;
+  transition:opacity 300ms ease, padding-left 300ms ease;
+  opacity:0.88;
 }
-.door-wrap:hover, .door-wrap:focus-visible{
-  transform:translateY(-6px);
-  filter:brightness(1.1);
+.door-row:hover, .door-row:focus-visible{
+  opacity:1;
+  padding-left:0.5rem;
   outline:none;
 }
-.door-wrap svg{ display:block; width:clamp(58px, 13vw, 96px); height:auto; }
+.door-icon{
+  flex-shrink:0;
+  display:block;
+  filter:brightness(0.95);
+  transition:filter 300ms ease;
+}
+.door-row:hover .door-icon{ filter:brightness(1.12); }
+.door-icon svg{ display:block; width:clamp(40px, 9vw, 56px); height:auto; }
+
+.door-text{
+  font-family:'Noto Serif SC', serif;
+  font-weight:400;
+  font-size:0.85rem;
+  line-height:1.75;
+  color:var(--ink);
+  letter-spacing:0.01em;
+}
+
+.doors-line{
+  font-size:0.92rem;
+  line-height:1.85;
+  max-width:56ch;
+}
+.doors-outro{
+  font-size:0.95rem;
+  opacity:0.9;
+}
 
 .ending-wrap{
   display:flex;
@@ -271,8 +303,7 @@ html,body{
 .mist-blob{
   position:absolute;
   border-radius:50%;
-  filter:blur(40px);
-  opacity:0.25;
+  opacity:0.35;
   animation:drift 16s ease-in-out infinite;
 }
 @keyframes drift{
@@ -294,7 +325,6 @@ html,body{
 }
 
 @media (max-width:520px){
-  #doors-row{ gap:8px; }
   .scene-text{ font-size:1rem; line-height:1.95; }
 }
 </style>
@@ -330,12 +360,13 @@ const STORY = {
     type:'doors',
     world:'shell',
     step:1,
-    text:'它们并排立在一片星空下，像三个正在等待被完成的句子。\n第一扇，矮而宽，拱形，漆成褪了色的蓝绿色，边缘生了锈，门缝里透出来的是一种温柔的光芒，清澈而不刺眼，像湖面的反光。\n第二扇，高而窄，几乎是黑色的深棕，表面刻满了你不认识的，类似植物纹理的花纹。有什么东西在门缝里闪烁——橙的，金的，也许是黄绿的，你说不准，因为每次你直视它，它就消失了。\n第三扇，是白的，方正规整的形状。但它的边缘像是在轻微地抖动，或者说，像是被风吹着的纸的边缘，虽然这里没有风。\n第四扇 又高又厚重，石质表面雕刻已经斑驳的几何纹样，像是被风沙打磨了千百年。门上有一道细窄的门缝，从缝隙里钻出来阵阵热浪与若有若无的熏香。\n你走向哪扇？',
+    intro:'它们并排立在一片星空下，像三个正在等待被完成的句子。',
+    outro:'你走向哪扇？',
     choices:[
-      {world:'a', next:'A_intro'},
-      {world:'b', next:'B_intro'},
-      {world:'c', next:'C_intro'},
-      {world:'d', next:'D_intro'}
+      {world:'a', next:'A_intro', desc:'矮而宽，拱形，漆成褪了色的蓝绿色，边缘生了锈，门缝里透出来的是一种温柔的光芒，清澈而不刺眼，像湖面的反光。'},
+      {world:'b', next:'B_intro', desc:'高而窄，几乎是黑色的深棕，表面刻满了你不认识的，类似植物纹理的花纹。有什么东西在门缝里闪烁——橙的，金的，也许是黄绿的，你说不准，因为每次你直视它，它就消失了。'},
+      {world:'c', next:'C_intro', desc:'是白的，方正规整的形状。但它的边缘像是在轻微地抖动，或者说，像是被风吹着的纸的边缘，虽然这里没有风。'},
+      {world:'d', next:'D_intro', desc:'又高又厚重，石质表面雕刻已经斑驳的几何纹样，像是被风沙打磨了千百年。门上有一道细窄的门缝，从缝隙里钻出来阵阵热浪与若有若无的熏香。'}
     ]
   },
 
@@ -653,7 +684,7 @@ function renderAmbient(world){
     for(let i=0;i<3;i++){
       const m = document.createElement('div');
       m.className = 'mist-blob';
-      m.style.background = THEMES.b.accent;
+      m.style.background = `radial-gradient(circle, ${THEMES.b.accent} 0%, transparent 70%)`;
       m.style.width = (180+Math.random()*120)+'px';
       m.style.height = m.style.width;
       m.style.left = (10+Math.random()*70)+'%';
@@ -665,7 +696,7 @@ function renderAmbient(world){
   if(world === 'd'){
     const m = document.createElement('div');
     m.className = 'mist-blob glow-pulse';
-    m.style.background = THEMES.d.accent;
+    m.style.background = `radial-gradient(circle, ${THEMES.d.accent} 0%, transparent 70%)`;
     m.style.width = '260px';
     m.style.height = '260px';
     m.style.left = '50%';
@@ -676,7 +707,7 @@ function renderAmbient(world){
   if(world === 'a'){
     const m = document.createElement('div');
     m.className = 'mist-blob';
-    m.style.background = '#ffffff';
+    m.style.background = 'radial-gradient(ellipse, #ffffff 0%, transparent 70%)';
     m.style.width = '320px';
     m.style.height = '90px';
     m.style.left = '50%';
@@ -796,13 +827,17 @@ function render(id){
   }
 
   if(node.type === 'doors'){
-    const paras = node.text.split('\n').map((p,i)=>`<span class="ln" style="animation-delay:${0.15+i*0.35}s">${p}</span>`).join('');
-    const doors = node.choices.map(ch => `
-      <button class="door-wrap" data-next="${ch.next}" aria-label="进入${ch.world}号门">${doorSVG(ch.world)}</button>
+    const introHtml = `<span class="ln" style="animation-delay:0.1s">${node.intro}</span>`;
+    const rows = node.choices.map((ch,i) => `
+      <button class="door-row" data-next="${ch.next}" aria-label="进入${ch.world}号门">
+        <span class="door-icon">${doorSVG(ch.world)}</span>
+        <span class="door-text">${ch.desc}</span>
+      </button>
     `).join('');
     const html = `
-      <p class="scene-text" style="max-width:60ch;">${paras}</p>
-      <div id="doors-row">${doors}</div>
+      <p class="scene-text doors-line">${introHtml}</p>
+      <div id="doors-list">${rows}</div>
+      <p class="scene-text doors-line doors-outro"><span class="ln" style="animation-delay:0.1s">${node.outro}</span></p>
     `;
     fadeTo(html, node.world, node.step);
     return;
